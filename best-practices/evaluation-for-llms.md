@@ -2,6 +2,51 @@
 
 Evaluating LLM applications is challenging because outputs are often subjective and non-deterministic. This guide covers strategies for effective evaluation.
 
+## Evaluation Framework Overview
+
+```mermaid
+flowchart TD
+    subgraph Define["1. Define Criteria"]
+        C1["Relevance"]
+        C2["Accuracy"]
+        C3["Completeness"]
+        C4["Safety"]
+    end
+    
+    subgraph Dataset["2. Build Test Dataset"]
+        D1["Diverse inputs"]
+        D2["Expected outputs"]
+        D3["Edge cases"]
+    end
+    
+    subgraph Methods["3. Choose Methods"]
+        M1["Automated Metrics"]
+        M2["LLM-as-Judge"]
+        M3["Human Evaluation"]
+    end
+    
+    subgraph Run["4. Run Evaluation"]
+        R1["Generate responses"]
+        R2["Score outputs"]
+        R3["Aggregate results"]
+    end
+    
+    subgraph Analyze["5. Analyze & Iterate"]
+        A1["Identify failures"]
+        A2["Improve system"]
+        A3["Re-evaluate"]
+    end
+    
+    Define --> Dataset --> Methods --> Run --> Analyze
+    Analyze --> |"Iterate"| Define
+    
+    style Define fill:#e3f2fd
+    style Dataset fill:#fff9c4
+    style Methods fill:#c8e6c9
+    style Run fill:#f3e5f5
+    style Analyze fill:#ffcdd2
+```
+
 ## Why Evaluation is Hard
 
 Traditional software testing:
@@ -198,6 +243,64 @@ class SemanticEvaluator:
 ```
 
 ## LLM-as-Judge
+
+```mermaid
+flowchart TD
+    subgraph Input["Evaluation Input"]
+        Q["Question"]
+        R["Response to Evaluate"]
+        C["Evaluation Criteria"]
+    end
+    
+    subgraph Judge["LLM Judge"]
+        Prompt["Construct Evaluation Prompt"]
+        LLM["LLM (GPT-4, Claude)"]
+        Parse["Parse Scores"]
+    end
+    
+    subgraph Output["Evaluation Output"]
+        Scores["Criterion Scores (1-5)"]
+        Justify["Justifications"]
+        Overall["Overall Assessment"]
+    end
+    
+    Input --> Prompt --> LLM --> Parse --> Output
+    
+    style LLM fill:#e3f2fd
+    style Scores fill:#c8e6c9
+```
+
+### Comparison Evaluation
+
+```mermaid
+flowchart LR
+    subgraph Inputs
+        Q["Question"]
+        A["Response A"]
+        B["Response B"]
+    end
+    
+    subgraph Debiasing["Position Debiasing"]
+        AB["Evaluate A vs B"]
+        BA["Evaluate B vs A"]
+    end
+    
+    subgraph Decision
+        Check{"Results Match?"}
+        High["High Confidence Winner"]
+        Low["Tie (Low Confidence)"]
+    end
+    
+    Inputs --> AB
+    Inputs --> BA
+    AB --> Check
+    BA --> Check
+    Check --> |"Yes"| High
+    Check --> |"No"| Low
+    
+    style High fill:#c8e6c9
+    style Low fill:#fff9c4
+```
 
 ### Basic LLM Judge
 
@@ -425,6 +528,44 @@ Please also provide brief comments explaining your ratings.
 ```
 
 ## Evaluation Pipeline
+
+```mermaid
+flowchart TD
+    subgraph Input["Input"]
+        Dataset["Evaluation Dataset"]
+        System["System Under Test"]
+    end
+    
+    subgraph Generate["Generate Responses"]
+        Loop["For each test case"]
+        Gen["Generate response"]
+        Store["Store output"]
+    end
+    
+    subgraph Evaluate["Evaluate"]
+        Auto["Automated Metrics"]
+        Judge["LLM-as-Judge"]
+        Human["Human Review (sample)"]
+    end
+    
+    subgraph Aggregate["Aggregate Results"]
+        Scores["Compute mean scores"]
+        Breakdown["Category breakdown"]
+        Failures["Identify failures"]
+    end
+    
+    subgraph Report["Report"]
+        Summary["Summary statistics"]
+        Trends["Trend analysis"]
+        Recommendations["Recommendations"]
+    end
+    
+    Input --> Generate --> Evaluate --> Aggregate --> Report
+    
+    style Dataset fill:#e3f2fd
+    style System fill:#e3f2fd
+    style Report fill:#c8e6c9
+```
 
 ### End-to-End Evaluation
 

@@ -2,6 +2,42 @@
 
 This guide covers the fundamental concepts of AI agents: how they work, their components, and how to build effective agent systems.
 
+## Agent Architecture Overview
+
+```mermaid
+flowchart TD
+    subgraph Agent["AI Agent"]
+        LLM["LLM (Brain)"]
+        Memory["Memory"]
+        Planning["Planning"]
+    end
+    
+    subgraph Tools["Available Tools"]
+        T1["Search"]
+        T2["Calculator"]
+        T3["Code Executor"]
+        T4["API Calls"]
+    end
+    
+    subgraph Environment["Environment"]
+        User["User"]
+        Systems["External Systems"]
+        Data["Data Sources"]
+    end
+    
+    User --> |"Task"| Agent
+    Agent --> |"Queries"| Tools
+    Tools --> |"Results"| Agent
+    Agent --> |"Actions"| Systems
+    Systems --> |"Feedback"| Agent
+    Data --> |"Information"| Tools
+    Agent --> |"Response"| User
+    
+    style LLM fill:#e3f2fd
+    style Memory fill:#fff9c4
+    style Planning fill:#c8e6c9
+```
+
 ## Core Components
 
 ### The Reasoning Engine (LLM)
@@ -140,6 +176,24 @@ def plan_and_execute(task):
 
 The most common pattern. The agent alternates between reasoning (thinking about what to do) and acting (using tools).
 
+```mermaid
+flowchart TD
+    subgraph ReAct["ReAct Loop"]
+        Task["Task Input"] --> Thought["Thought: Reason about task"]
+        Thought --> Action["Action: Choose tool + args"]
+        Action --> Execute["Execute Tool"]
+        Execute --> Observe["Observation: Get result"]
+        Observe --> Check{"Task Complete?"}
+        Check --> |"No"| Thought
+        Check --> |"Yes"| Final["Final Answer"]
+    end
+    
+    style Thought fill:#e3f2fd
+    style Action fill:#fff9c4
+    style Observe fill:#c8e6c9
+```
+
+**Example ReAct Trace:**
 ```
 Thought: I need to find the current weather in Tokyo
 Action: search_web("Tokyo weather today")
@@ -232,6 +286,39 @@ def reflexion_agent(task, max_attempts=3):
 ### Multi-Agent Systems
 
 Multiple specialized agents collaborate on complex tasks.
+
+```mermaid
+flowchart TD
+    subgraph Coordinator["Coordinator Agent"]
+        C["Task Decomposition & Synthesis"]
+    end
+    
+    subgraph Specialists["Specialist Agents"]
+        R["Researcher"]
+        A["Analyst"]
+        W["Writer"]
+        V["Validator"]
+    end
+    
+    subgraph Flow["Workflow"]
+        Task["Complex Task"] --> C
+        C --> |"Research subtask"| R
+        C --> |"Analysis subtask"| A
+        R --> |"Findings"| C
+        A --> |"Insights"| C
+        C --> |"Writing subtask"| W
+        W --> |"Draft"| V
+        V --> |"Feedback"| W
+        V --> |"Approved"| C
+        C --> Final["Final Output"]
+    end
+    
+    style C fill:#e3f2fd
+    style R fill:#fff9c4
+    style A fill:#c8e6c9
+    style W fill:#f3e5f5
+    style V fill:#ffcdd2
+```
 
 ```python
 class MultiAgentSystem:

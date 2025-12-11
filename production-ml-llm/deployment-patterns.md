@@ -2,17 +2,53 @@
 
 This guide covers patterns and strategies for deploying ML and LLM systems to production.
 
+## Deployment Strategy Overview
+
+```mermaid
+flowchart TD
+    subgraph Strategies["Deployment Strategies"]
+        Direct["Direct Deployment"]
+        BG["Blue-Green"]
+        Canary["Canary"]
+        Shadow["Shadow"]
+        AB["A/B Testing"]
+    end
+    
+    subgraph Risk["Risk Level"]
+        Direct --> |"High Risk"| R1["Fast, no safety net"]
+        BG --> |"Medium Risk"| R2["Instant rollback"]
+        Canary --> |"Low Risk"| R3["Gradual rollout"]
+        Shadow --> |"No Risk"| R4["No user impact"]
+        AB --> |"Controlled"| R5["Statistical validation"]
+    end
+    
+    style Direct fill:#ffcdd2
+    style BG fill:#fff9c4
+    style Canary fill:#c8e6c9
+    style Shadow fill:#e3f2fd
+    style AB fill:#f3e5f5
+```
+
 ## Deployment Strategies
 
 ### 1. Direct Deployment
 
 Deploy new version directly to production.
 
-```
-┌─────────────┐         ┌─────────────┐
-│   Old v1    │ ──────▶ │   New v2    │
-└─────────────┘         └─────────────┘
-     100%                    100%
+```mermaid
+flowchart LR
+    subgraph Before
+        V1["Version 1 (100%)"]
+    end
+    
+    subgraph After
+        V2["Version 2 (100%)"]
+    end
+    
+    Before --> |"Deploy"| After
+    
+    style V1 fill:#ffcdd2
+    style V2 fill:#c8e6c9
 ```
 
 **When to use:**
@@ -42,21 +78,24 @@ def deploy_direct(model_version: str):
 
 Run two identical environments, switch traffic instantly.
 
-```
-                    ┌─────────────┐
-         100%       │  Blue (v1)  │ ◀── Current
-Traffic ──────────▶ └─────────────┘
-                    ┌─────────────┐
-          0%        │ Green (v2)  │ ◀── New
-                    └─────────────┘
-
-After switch:
-                    ┌─────────────┐
-          0%        │  Blue (v1)  │ ◀── Standby
-Traffic             └─────────────┘
-                    ┌─────────────┐
-         100%       │ Green (v2)  │ ◀── Current
-         ─────────▶ └─────────────┘
+```mermaid
+flowchart TD
+    subgraph Before["Before Switch"]
+        Traffic1["Traffic 100%"] --> Blue1["Blue (v1) - Active"]
+        Green1["Green (v2) - Standby"]
+    end
+    
+    subgraph After["After Switch"]
+        Traffic2["Traffic 100%"] --> Green2["Green (v2) - Active"]
+        Blue2["Blue (v1) - Standby"]
+    end
+    
+    Before --> |"Instant Switch"| After
+    
+    style Blue1 fill:#2196f3
+    style Green1 fill:#4caf50
+    style Blue2 fill:#2196f3
+    style Green2 fill:#4caf50
 ```
 
 **When to use:**
@@ -102,13 +141,20 @@ class BlueGreenDeployer:
 
 Gradually roll out to a subset of users.
 
-```
-                    ┌─────────────┐
-         95%        │  Stable v1  │
-Traffic ──────────▶ └─────────────┘
-                    ┌─────────────┐
-          5%        │  Canary v2  │
-         ─────────▶ └─────────────┘
+```mermaid
+flowchart LR
+    Traffic["Traffic"] --> Split{"Load Balancer"}
+    Split --> |"95%"| Stable["Stable v1"]
+    Split --> |"5%"| Canary["Canary v2"]
+    
+    subgraph Progression["Canary Progression"]
+        P1["5%"] --> P2["25%"]
+        P2 --> P3["50%"]
+        P3 --> P4["100%"]
+    end
+    
+    style Stable fill:#2196f3
+    style Canary fill:#ff9800
 ```
 
 **When to use:**
@@ -165,13 +211,19 @@ class CanaryDeployer:
 
 Run new version in parallel without affecting users.
 
-```
-                    ┌─────────────┐
-         100%       │  Stable v1  │ ──▶ Response to user
-Traffic ──────────▶ └─────────────┘
-         │          ┌─────────────┐
-         └────────▶ │  Shadow v2  │ ──▶ Log only (not returned)
-                    └─────────────┘
+```mermaid
+flowchart LR
+    Traffic["Traffic"] --> Fork{"Fork Request"}
+    Fork --> |"Primary"| Stable["Stable v1"]
+    Fork --> |"Copy"| Shadow["Shadow v2"]
+    
+    Stable --> Response["Response to User"]
+    Shadow --> Log["Log Only (Compare)"]
+    
+    style Stable fill:#2196f3
+    style Shadow fill:#9e9e9e
+    style Response fill:#c8e6c9
+    style Log fill:#fff9c4
 ```
 
 **When to use:**
@@ -225,13 +277,25 @@ class ShadowDeployer:
 
 Split traffic to compare versions with statistical rigor.
 
-```
-                    ┌─────────────┐
-         50%        │  Control A  │
-Traffic ──────────▶ └─────────────┘
-                    ┌─────────────┐
-         50%        │ Treatment B │
-         ─────────▶ └─────────────┘
+```mermaid
+flowchart TD
+    Traffic["Traffic"] --> Hash{"User Hash"}
+    Hash --> |"50%"| Control["Control A"]
+    Hash --> |"50%"| Treatment["Treatment B"]
+    
+    Control --> MetricsA["Collect Metrics"]
+    Treatment --> MetricsB["Collect Metrics"]
+    
+    MetricsA --> Analysis["Statistical Analysis"]
+    MetricsB --> Analysis
+    
+    Analysis --> Decision{"Significant Difference?"}
+    Decision --> |"Yes"| Winner["Deploy Winner"]
+    Decision --> |"No"| Continue["Continue Test"]
+    
+    style Control fill:#2196f3
+    style Treatment fill:#ff9800
+    style Winner fill:#c8e6c9
 ```
 
 **When to use:**

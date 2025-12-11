@@ -28,22 +28,56 @@ Retrieval-Augmented Generation (RAG) combines the power of LLMs with external kn
 
 ## RAG Architecture
 
+```mermaid
+flowchart TD
+    subgraph Ingestion["Document Ingestion (Offline)"]
+        Docs["Documents"] --> Chunk["Chunking"]
+        Chunk --> Embed["Embedding Model"]
+        Embed --> Store["Vector Store"]
+    end
+    
+    subgraph Query["Query Processing (Online)"]
+        Q["User Query"] --> QEmbed["Embed Query"]
+        QEmbed --> Search["Vector Search"]
+        Store --> Search
+        Search --> Retrieve["Retrieved Chunks"]
+    end
+    
+    subgraph Generation["Response Generation"]
+        Retrieve --> Context["Build Context"]
+        Q --> Context
+        Context --> Prompt["Construct Prompt"]
+        Prompt --> LLM["LLM"]
+        LLM --> Response["Generated Response"]
+    end
+    
+    style Docs fill:#e3f2fd
+    style Q fill:#e3f2fd
+    style Response fill:#c8e6c9
+    style Store fill:#fff9c4
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                        RAG Pipeline                          │
-├─────────────────────────────────────────────────────────────┤
-│                                                              │
-│  ┌─────────┐    ┌──────────┐    ┌─────────┐    ┌─────────┐ │
-│  │  Query  │───▶│ Embedding │───▶│ Vector  │───▶│Retrieved│ │
-│  │         │    │  Model    │    │  Search │    │ Chunks  │ │
-│  └─────────┘    └──────────┘    └─────────┘    └────┬────┘ │
-│                                                      │      │
-│  ┌─────────┐    ┌──────────┐    ┌─────────┐         │      │
-│  │Response │◀───│   LLM    │◀───│ Prompt  │◀────────┘      │
-│  │         │    │          │    │ + Context│                │
-│  └─────────┘    └──────────┘    └─────────┘                │
-│                                                              │
-└─────────────────────────────────────────────────────────────┘
+
+### RAG Query Flow
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant App
+    participant Embedder
+    participant VectorDB
+    participant LLM
+    
+    User->>App: Ask question
+    App->>Embedder: Embed query
+    Embedder-->>App: Query vector
+    
+    App->>VectorDB: Similarity search
+    VectorDB-->>App: Top K chunks
+    
+    App->>App: Build prompt with context
+    App->>LLM: Generate with context
+    LLM-->>App: Response
+    App-->>User: Answer with sources
 ```
 
 ### Components
@@ -254,6 +288,42 @@ Answer:"""
 ```
 
 ## Advanced RAG Techniques
+
+### Advanced RAG Pipeline
+
+```mermaid
+flowchart TD
+    subgraph QueryProcessing["Query Processing"]
+        Q["User Query"] --> QT["Query Transformation"]
+        QT --> QE["Query Expansion"]
+        QE --> HyQ["Hypothetical Answer"]
+    end
+    
+    subgraph Retrieval["Multi-Stage Retrieval"]
+        QE --> Semantic["Semantic Search"]
+        QE --> Keyword["Keyword Search (BM25)"]
+        Semantic --> Fusion["Score Fusion"]
+        Keyword --> Fusion
+        Fusion --> Rerank["Cross-Encoder Reranking"]
+    end
+    
+    subgraph PostProcess["Post-Processing"]
+        Rerank --> Compress["Contextual Compression"]
+        Compress --> Dedup["Deduplication"]
+        Dedup --> Context["Final Context"]
+    end
+    
+    subgraph Generate["Generation"]
+        Context --> Prompt["Prompt Construction"]
+        Q --> Prompt
+        Prompt --> LLM["LLM"]
+        LLM --> Cite["Add Citations"]
+        Cite --> Response["Final Response"]
+    end
+    
+    style Q fill:#e3f2fd
+    style Response fill:#c8e6c9
+```
 
 ### Hybrid Search
 
